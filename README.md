@@ -1,158 +1,158 @@
 <h1 align="center">🎯 Keep It Level</h1>
-<h4 align="center">Plateforme stabilisée compacte pour antenne GNSS anti-brouillage de drone · European Defense Tech Hackathon — Paris 2026</h4>
+<h4 align="center">A compact stabilized platform for a drone's anti-jamming GNSS antenna · European Defense Tech Hackathon — Paris 2026</h4>
 
 <p align="center">
-  <b>🏅 Mention honorable</b> — Défi 02 « Keep It Level », proposé par <b>Fire Point</b><br>
-  Équipe <b>Proteus Group</b> · 20–22 novembre 2026
+  <b>🏅 Honorable mention</b> — Challenge 02 "Keep It Level", set by <b>Fire Point</b><br>
+  Team <b>Proteus Group</b> · 20–22 November 2026
 </p>
 
 <p align="center">
-  <img width="340" alt="Prototype de la plateforme stabilisée" src="https://github.com/user-attachments/assets/b3c7e95f-c310-4a91-ad3c-224bf3fd9274" />
-  <br><sub><em>Le prototype en fonctionnement</em></sub>
+  <img width="340" alt="Prototype of the stabilized platform" src="https://github.com/user-attachments/assets/b3c7e95f-c310-4a91-ad3c-224bf3fd9274" />
+  <br><sub><em>The prototype in operation</em></sub>
 </p>
 
 ---
 
-## 🎯 Le défi
+## 🎯 The challenge
 
-Quand un drone manœuvre, sa cellule s'incline en roulis et en tangage, et tout ce qui est fixé dessus s'incline avec elle. Pour une antenne GNSS anti-brouillage à diagramme contrôlé (**CRPA**), c'est un problème : elle doit rester alignée sur la verticale locale pour bien recevoir le signal, précisément pendant les phases de vol où le drone manœuvre le plus. Les plateformes gyrostabilisées existantes sont trop grosses, trop lourdes et trop chères pour de petits drones.
+When a drone manoeuvres, its airframe tilts in roll and pitch, and everything mounted on it tilts along. For a controlled-reception-pattern anti-jamming GNSS antenna (**CRPA**), that is a problem: it has to stay aligned with the local vertical to receive the signal properly — precisely during the flight phases where the drone manoeuvres the most. Existing gyro-stabilized platforms are too big, too heavy and too expensive for small drones.
 
-**Objectif :** concevoir une plateforme stabilisée compacte et peu coûteuse qui garde l'antenne à l'horizontale, à partir des données d'attitude du contrôleur de vol **Cube Orange** (ArduPilot).
+**Goal:** design a compact, low-cost stabilized platform that keeps the antenna level, driven by the attitude data of the **Cube Orange** flight controller (ArduPilot).
 
-| Exigence du cahier des charges | Valeur |
+| Requirement | Value |
 |---|---|
-| Inclinaison de la cellule (roulis et tangage) | jusqu'à 45° |
-| Vitesse angulaire, turbulence comprise | 1,5 à 25 °/s |
-| Fréquence des perturbations | 0,1 à 1,2 Hz |
-| Erreur de mise à niveau | ≤ 2° |
-| Masse de l'antenne | 2 kg (minimum), 4 kg (option) |
-| Dimensions de l'antenne | 400 × 400 mm, la plateforme ne doit pas dépasser |
+| Airframe tilt (roll and pitch) | up to 45° |
+| Angular rate, turbulence included | 1.5 to 25 °/s |
+| Disturbance frequency | 0.1 to 1.2 Hz |
+| Levelling error | ≤ 2° |
+| Antenna mass | 2 kg (minimum), 4 kg (option) |
+| Antenna dimensions | 400 × 400 mm — the platform must not exceed it |
 
-**Livrables attendus :** concept (schémas fonctionnel et électronique, modèle 3D, liste de composants justifiée), modèle mathématique de la commande (code source), simulation sur données réelles du Cube Orange.
+**Expected deliverables:** the concept (functional and electronic diagrams, 3D model, justified bill of materials), a mathematical model of the control law (source code), and a simulation on real Cube Orange data.
 
-## 💡 Notre solution
+## 💡 Our solution
 
-Un **cardan 2 axes** (roulis à l'extérieur, tangage à l'intérieur), avec sur chaque axe **un servomoteur d'un côté et un pivot de l'autre**, piloté en **compensation directe** de l'attitude du drone.
+A **2-axis gimbal** (roll on the outside, pitch on the inside), with **one servo on one side and a pivot on the other** for each axis, driven by **direct compensation** of the drone's attitude.
 
 ```
- Attitude du drone (IMU / Cube Orange)
+ Drone attitude (IMU / Cube Orange)
             │
             ▼
- Filtre complémentaire (gyro 98 % + accéléromètre 2 %)
-            │  roulis φ, tangage θ
+ Complementary filter (gyro 98 % + accelerometer 2 %)
+            │  roll φ, pitch θ
             ▼
- PID de suivi de consigne (par axe)  ──►  consignes  q_roulis = −φ ,  q_tangage = −θ
+ Setpoint-tracking PID (per axis)  ──►  setpoints  q_roll = −φ ,  q_pitch = −θ
             │
             ▼
- Servomoteurs numériques (PID de position interne)
+ Digital servos (internal position PID)
             │
             ▼
- Cardan 2 axes  ──►  antenne à l'horizontale
+ 2-axis gimbal  ──►  antenna kept level
 ```
 
-**Pourquoi le roulis à l'extérieur et le tangage à l'intérieur ?** Avec la convention d'angles d'ArduPilot (lacet, tangage, roulis), cet ordre découple exactement les deux axes : il suffit d'appliquer à chaque servo l'opposé de l'angle mesuré, sans approximation des petits angles.
+**Why roll on the outside and pitch on the inside?** With ArduPilot's angle convention (yaw, pitch, roll), this order decouples the two axes exactly: each servo simply receives the opposite of the measured angle, with no small-angle approximation.
 
-### Choix du principe de stabilisation
+### Choosing the stabilization principle
 
-| Principe | Verdict |
+| Principle | Verdict |
 |---|---|
-| Cardan 2 axes à moteurs brushless (type nacelle caméra) | Meilleure solution industrielle, trop longue à mettre au point en 48 h → **version 2** |
-| **Cardan 2 axes à servomoteurs** | **Retenu** : asservissement de position intégré, rapide à concevoir, simuler et fabriquer |
-| Mécanisme parallèle sous l'antenne | Cinématique couplée, courses trop longues pour 45° |
-| Pendule passif amorti | Éliminé : en virage coordonné, il s'aligne sur la gravité apparente et penche avec le drone |
+| 2-axis gimbal with brushless motors (camera-gimbal style) | Best industrial solution, too long to tune in 48 h → **version 2** |
+| **2-axis gimbal with servos** | **Selected**: built-in position control, quick to design, simulate and build |
+| Parallel mechanism under the antenna | Coupled kinematics, strokes too long for 45° |
+| Passive damped pendulum | Ruled out: in a coordinated turn it aligns with apparent gravity and tilts with the drone |
 
-## 🔧 Mécanique
+## 🔧 Mechanics
 
-Pièces conçues sous **SolidWorks** et imprimées en 3D (Bambu Lab), pensées pour l'impression : piliers en prismes droits sans porte-à-faux, tourillons en goutte d'eau imprimables sans support, congés à toutes les jonctions.
+Parts designed in **SolidWorks** and 3D-printed (Bambu Lab), shaped for printing: pillars as straight prisms with no overhang, teardrop trunnions printable without support, fillets at every junction.
 
-| Pièce | Rôle | Encombrement |
+| Part | Role | Footprint |
 |---|---|---|
-| Plateforme de transition | Cadre qui tourne autour de l'axe X (roulis) ; porte le servo de tangage, le pivot du plateau et un caisson de contrepoids | 98,5 × 151 × 18,5 mm |
-| Plateau intérieur | Support de l'antenne, tourne autour de l'axe Y (tangage) | 70 × 70 mm |
-| Pilier servo | Reçoit le servo de roulis, fixé par ses pattes | pied 60 × 60, axe à 70 mm du sol |
-| Pilier pivot | Tourillon Ø6 en goutte d'eau, dans l'axe du servo | pied 60 × 60, axe à 70 mm du sol |
+| Transition platform | Frame rotating about the X axis (roll); carries the pitch servo, the plate pivot and a counterweight box | 98.5 × 151 × 18.5 mm |
+| Inner plate | Antenna support, rotates about the Y axis (pitch) | 70 × 70 mm |
+| Servo pillar | Holds the roll servo, fixed by its tabs | 60 × 60 base, axis 70 mm above ground |
+| Pivot pillar | Ø6 teardrop trunnion, in line with the servo axis | 60 × 60 base, axis 70 mm above ground |
 
-- **Actionneurs du prototype :** 2 × servos numériques EMAX ES09MD (pignons métal), palonnier double bras sur l'axe X, simple bras sur l'axe Y.
-- **Pivots :** tourillons Ø6 dans des alésages Ø6,4.
-- **Équilibrage :** caisson de contrepoids (environ 12,6 g) pour ramener le centre de gravité de la partie mobile sur l'axe de roulis.
+- **Prototype actuators:** 2 × EMAX ES09MD digital servos (metal gears), double-arm horn on the X axis, single-arm on the Y axis.
+- **Pivots:** Ø6 trunnions in Ø6.4 bores.
+- **Balancing:** a counterweight box (about 12.6 g) brings the centre of gravity of the moving assembly back onto the roll axis.
 
-### Vérifications effectuées sur la CAO
+### Checks carried out on the CAD model
 
-| Vérification | Résultat |
+| Check | Result |
 |---|---|
-| Collisions sur tout le débattement | aucune sur ±50° en roulis × ±50° en tangage (spécification : 45°) |
-| Couple demandé au servo (charge de 150 g sur le plateau) | 0,028 N·m, pour environ 0,075 N·m tenus en continu par le ES09MD |
-| Emboîtement servos, palonniers et tourillons | aucune interférence |
-| Imprimabilité | piliers sans support ; maillages STL étanches |
+| Collisions over the full travel | none over ±50° in roll × ±50° in pitch (spec: 45°) |
+| Torque demanded from the servo (150 g load on the plate) | 0.028 N·m, against about 0.075 N·m held continuously by the ES09MD |
+| Fit of servos, horns and trunnions | no interference |
+| Printability | pillars need no support; watertight STL meshes |
 
-## ⚡ Électronique et commande
+## ⚡ Electronics and control
 
-- **Mesure d'attitude :** IMU (accéléromètre + gyroscope) placée sur la base, dans le rôle du Cube Orange qui fournit l'attitude du drone.
-- **Filtre complémentaire :** 98 % gyroscope (insensible aux accélérations des manœuvres) et 2 % accéléromètre (corrige la dérive). Pendant les mouvements rapides, c'est le gyroscope qui donne l'angle, ce qui supprime les vibrations dues aux accélérations.
-- **PID par axe :** fait suivre au servo la consigne de compensation sans dépassement, avec limite de vitesse, butées logicielles et zone morte de 0,3°.
-- **Commande des servos** en microsecondes (résolution fine), boucle à 100 Hz.
+- **Attitude sensing:** an IMU (accelerometer + gyroscope) mounted on the base, standing in for the Cube Orange that provides the drone's attitude.
+- **Complementary filter:** 98 % gyroscope (immune to the accelerations of manoeuvres) and 2 % accelerometer (corrects drift). During fast motion the gyroscope carries the angle, which removes the vibration caused by accelerations.
+- **PID per axis:** makes the servo track the compensation setpoint without overshoot, with a rate limit, software end stops and a 0.3° dead band.
+- **Servo commands** in microseconds (fine resolution), 100 Hz loop.
 
-Code : [`stabilisation_EDTH_PID.cpp`](stabilisation_EDTH_PID.cpp)
+Code: [`stabilisation_EDTH_PID.cpp`](stabilisation_EDTH_PID.cpp)
 
-### Réglages principaux
+### Main settings
 
-| Paramètre | Rôle | Valeur de départ |
+| Parameter | Role | Starting value |
 |---|---|---|
-| `Factor` | Poids du gyroscope dans le filtre | 0,98 |
-| `KP`, `KI`, `KD` | PID de suivi de consigne | 8 ; 0,5 ; 0,15 |
-| `GAIN` | Amplitude de la compensation | 1,0 (à baisser si le plateau surcompense) |
-| `US_PAR_DEGRE` | Étalonnage du servo (µs par degré) | à mesurer au rapporteur |
+| `Factor` | Weight of the gyroscope in the filter | 0.98 |
+| `KP`, `KI`, `KD` | Setpoint-tracking PID | 8 ; 0.5 ; 0.15 |
+| `GAIN` | Compensation amplitude | 1.0 (lower it if the plate overcompensates) |
+| `US_PAR_DEGRE` | Servo calibration (µs per degree) | to be measured with a protractor |
 
-## 📈 Validation par la simulation
+## 📈 Validation through simulation
 
-En parallèle de la conception mécanique, nous avons simulé la chaîne complète sur des **logs d'attitude réels** (vols ArduPlane) et sur des vols synthétiques, avec le critère d'erreur ≤ 2°.
+Alongside the mechanical design, we simulated the full chain on **real attitude logs** (ArduPlane flights) and on synthetic flights, against the ≤ 2° error criterion.
 
-| Scénario | Erreur max | Sans prédicteur |
+| Scenario | Max error | Without predictor |
 |---|:---:|:---:|
-| Vol synthétique nominal (125 s) | 1,20° ✅ | 2,73° ✗ |
-| Vol synthétique de stress, 45° sur les deux axes (50 s) | 1,27° ✅ | 3,51° ✗ |
-| Vol réel 1 (ArduPlane, fenêtre 120 s) | 1,62° ✅ | 4,25° ✗ |
-| Vol réel 2 (ArduPlane, fenêtre 120 s) | 1,88° ✅ | 8,61° ✗ |
+| Synthetic nominal flight (125 s) | 1.20° ✅ | 2.73° ✗ |
+| Synthetic stress flight, 45° on both axes (50 s) | 1.27° ✅ | 3.51° ✗ |
+| Real flight 1 (ArduPlane, 120 s window) | 1.62° ✅ | 4.25° ✗ |
+| Real flight 2 (ArduPlane, 120 s window) | 1.88° ✅ | 8.61° ✗ |
 
-Trois enseignements notables :
+Three notable takeaways:
 
-- **La prédiction est indispensable.** Sans compensation du retard de liaison (40 ms), le critère de 2° est raté dans tous les scénarios.
-- **La course mécanique doit atteindre ±55° par axe.** À ±50°, le vol réel 1 (roulis jusqu'à 54,4°) donne 4,29° d'erreur ; à ±45°, 9,08°.
-- **Le centrage de la masse est critique.** Avec 4 kg et un centre de gravité décalé de 10 mm, le balourd seul dépasse le couple continu estimé : il faut centrer à ±3 mm.
+- **Prediction is essential.** Without compensating the 40 ms link delay, the 2° criterion fails in every scenario.
+- **Mechanical travel must reach ±55° per axis.** At ±50°, real flight 1 (roll up to 54.4°) gives 4.29° of error; at ±45°, 9.08°.
+- **Mass centring is critical.** With 4 kg and a centre of gravity offset by 10 mm, the imbalance alone exceeds the estimated continuous torque: centring within ±3 mm is required.
 
-## 🚀 Du prototype à l'antenne réelle
+## 🚀 From prototype to the real antenna
 
-Le prototype est une **maquette à échelle réduite** (plateau de 70 × 70 mm). Le dimensionnement pour l'antenne réelle de 400 × 400 mm a été fait en parallèle :
+The prototype is a **reduced-scale mock-up** (70 × 70 mm plate). Sizing for the real 400 × 400 mm antenna was carried out in parallel:
 
-| Grandeur | Antenne de 2 kg | Antenne de 4 kg |
+| Quantity | 2 kg antenna | 4 kg antenna |
 |---|---|---|
-| Inertie autour d'un axe | ≈ 0,04 kg·m² | ≈ 0,08 kg·m² |
-| Couple continu nécessaire | ≈ 0,8 N·m | ≈ 1,5 N·m |
+| Inertia about one axis | ≈ 0.04 kg·m² | ≈ 0.08 kg·m² |
+| Continuous torque required | ≈ 0.8 N·m | ≈ 1.5 N·m |
 
-- **Bande passante :** au moins 2 Hz en boucle fermée pour suivre 25 °/s avec moins de 2° d'erreur ; viser 5 Hz.
-- **Retard total :** moins de 40 ms entre la mesure et la correction.
-- **Actionneurs recommandés :** servos intelligents de 4 à 10 N·m (type Dynamixel XM430 / XM540) pour un prototype à l'échelle 1, puis moteurs brushless en entraînement direct pour la version industrielle.
-- **Point clé :** équilibrer l'antenne sur ses axes divise le couple nécessaire par deux.
+- **Bandwidth:** at least 2 Hz closed-loop to track 25 °/s within 2° of error; 5 Hz is the target.
+- **Total latency:** under 40 ms between measurement and correction.
+- **Recommended actuators:** smart servos of 4 to 10 N·m (Dynamixel XM430 / XM540 class) for a full-scale prototype, then direct-drive brushless motors for the industrial version.
+- **Key point:** balancing the antenna on its axes halves the torque required.
 
-## 📁 Contenu du dépôt
+## 📁 Repository layout
 
 ```
-├── cad/          # Pièces SolidWorks, STEP et STL prêts à imprimer
-├── firmware/     # Code de stabilisation (filtre complémentaire + PID)
-└── media/        # Photos et vidéos du prototype
+├── cad/          # SolidWorks parts, STEP and print-ready STL files
+├── firmware/     # Stabilization code (complementary filter + PID)
+└── media/        # Photos and videos of the prototype
 ```
 
-### Impression
+### Printing
 
-- Matière : PETG ou PLA+
-- Couches de 0,2 mm, 4 parois, remplissage 40 % gyroïde
-- Piliers debout sans support ; plateforme et plateau à plat avec supports arborescents posés sur le plateau uniquement
-- Visserie : vis autotaraudeuses M2 × 8 pour les pattes des servos
+- Material: PETG or PLA+
+- 0.2 mm layers, 4 walls, 40 % gyroid infill
+- Pillars printed upright without support; platform and plate flat, with tree supports touching the build plate only
+- Fasteners: M2 × 8 self-tapping screws for the servo tabs
 
-## 🙏 Remerciements
+## 🙏 Acknowledgements
 
-Merci à **Fire Point** pour ce défi très concret, aux mentors, et aux organisateurs et partenaires de l'**European Defense Tech Hackathon — Paris 2026**.
+Thanks to **Fire Point** for a refreshingly concrete challenge, to the mentors, and to the organisers and partners of the **European Defense Tech Hackathon — Paris 2026**.
 
 ---
 
-<p align="center"><a href="https://github.com/Jiboti">⬅️ Retour au profil</a></p>
+<p align="center"><a href="https://github.com/Jiboti">⬅️ Back to profile</a></p>
