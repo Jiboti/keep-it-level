@@ -137,9 +137,8 @@ The prototype is a **reduced-scale mock-up** (70 × 70 mm plate). Sizing for the
 ## 📁 Repository layout
 
 ```
-├── cad/          # SolidWorks parts, STEP and print-ready STL files
-├── firmware/     # Stabilization code (complementary filter + PID)
-└── media/        # Photos and videos of the prototype
+├── pièces.zip                    # SolidWorks parts, assembly and print-ready 3MF files
+└── stabilisation_EDTH_PID.cpp    # Stabilization code (complementary filter + PID)
 ```
 
 ### Printing
